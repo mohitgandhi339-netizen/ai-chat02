@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Archive — Personal Data Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0d;
+  --surface:#121218;
+  --surface-2:#181820;
+  --border:#232330;
+  --accent:#7c6fff;
+  --accent-dim:#4a4370;
+  --accent-glow:rgba(124,111,255,0.35);
+  --text:#e9e7f2;
+  --text-dim:#8b8797;
+  --text-faint:#55525f;
+  --danger:#ff6b6b;
+  --radius:14px;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#particle-canvas{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+}
+.app-shell{position:relative;width:100vw;height:100vh;z-index:1;}
+.screen{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .6s ease;
+}
+.screen.active{opacity:1;visibility:visible;pointer-events:auto;}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+}
+
+/* ---------- Glass ---------- */
+.glass{
+  background:rgba(24,24,32,0.55);
+  border:1px solid var(--border);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-radius:var(--radius);
+}
+
+/* ---------- Intro Screen ---------- */
+#screen-intro .intro-inner{
+  text-align:center;
+  animation:riseIn 1s ease both;
+}
+@keyframes riseIn{
+  from{opacity:0;transform:translateY(18px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.logo-mark{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:clamp(2.8rem,7vw,5rem);
+  letter-spacing:.02em;
+  background:linear-gradient(120deg,var(--text) 30%,var(--accent) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  position:relative;
+}
+.logo-mark::after{
+  content:'';
+  position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);
+  width:64px;height:2px;background:var(--accent);
+  box-shadow:0 0 20px 2px var(--accent-glow);
+  animation:widthPulse 3s ease-in-out infinite;
+}
+@keyframes widthPulse{0%,100%{width:64px;opacity:.6;}50%{width:120px;opacity:1;}}
+.subtitle{
+  margin-top:22px;
+  font-family:var(--font-mono);
+  font-size:.8rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+}
+.enter-btn{
+  margin-top:52px;
+  font-family:var(--font-mono);
+  font-size:.85rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  background:transparent;
+  color:var(--text);
+  border:1px solid var(--border);
+  padding:14px 40px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all .35s ease;
+}
+.enter-btn:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 24px var(--accent-glow);
+  color:var(--accent);
+  transform:translateY(-1px);
+}
+.enter-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+
+/* ---------- Loading Screen ---------- */
+#screen-loading .loading-inner{
+  display:flex;flex-direction:column;align-items:center;gap:34px;
+}
+.progress-ring-wrap{position:relative;width:140px;height:140px;}
+.progress-ring-wrap svg{transform:rotate(-90deg);}
+.progress-ring-bg{fill:none;stroke:var(--border);stroke-width:3;}
+.progress-ring-fg{
+  fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;
+  filter:drop-shadow(0 0 6px var(--accent-glow));
+  transition:stroke-dashoffset .4s ease;
+}
+.progress-pct{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:1.6rem;font-weight:600;
+}
+.status-text{
+  font-family:var(--font-mono);font-size:.8rem;color:var(--text-dim);
+  letter-spacing:.06em;min-height:1.2em;
+}
+.status-text .cursor{display:inline-block;width:7px;height:1em;background:var(--accent);vertical-align:middle;margin-left:2px;animation:blink 1s step-start infinite;}
+@keyframes blink{50%{opacity:0;}}
+
+/* ---------- Dataset Selection ---------- */
+#screen-datasets .datasets-inner{width:min(920px,92vw);text-align:center;}
+.section-eyebrow{
+  font-family:var(--font-mono);font-size:.75rem;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:10px;
+}
+.section-title{font-family:var(--font-display);font-size:1.8rem;font-weight:600;margin-bottom:36px;}
+.dataset-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;
+}
+.dataset-card{
+  padding:28px 20px;cursor:pointer;transition:all .3s ease;text-align:left;
+}
+.dataset-card:hover{
+  border-color:var(--accent);transform:translateY(-4px);
+  box-shadow:0 12px 32px -8px var(--accent-glow);
+}
+.dataset-avatar{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent-dim),var(--accent));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:600;margin-bottom:16px;
+}
+.dataset-name{font-family:var(--font-display);font-weight:600;font-size:1.05rem;}
+.dataset-meta{font-size:.78rem;color:var(--text-faint);margin-top:4px;font-family:var(--font-mono);}
+.empty-state{
+  padding:60px 30px;color:var(--text-dim);font-size:.9rem;line-height:1.7;
+}
+.empty-state code{
+  font-family:var(--font-mono);background:var(--surface-2);padding:2px 7px;border-radius:5px;color:var(--accent);
+}
+
+/* ---------- Terminal ---------- */
+#screen-terminal .terminal-inner{width:min(640px,90vw);}
+.terminal-window{padding:0;overflow:hidden;}
+.terminal-titlebar{
+  display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);
+}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--border);}
+.terminal-body{
+  padding:20px 22px;font-family:var(--font-mono);font-size:.82rem;line-height:1.9;
+  color:var(--text-dim);min-height:200px;
+}
+.terminal-body .line-ok{color:var(--accent);}
+.terminal-body .line{opacity:0;animation:fadeLine .4s ease forwards;}
+@keyframes fadeLine{to{opacity:1;}}
+
+/* ---------- Main App Shell ---------- */
+#screen-app{align-items:stretch;justify-content:stretch;}
+.app-layout{display:flex;width:100%;height:100%;}
+.sidebar{
+  width:220px;flex-shrink:0;border-right:1px solid var(--border);
+  padding:26px 16px;display:flex;flex-direction:column;gap:4px;
+  background:rgba(18,18,24,0.6);backdrop-filter:blur(18px);
+}
+.sidebar-brand{font-family:var(--font-display);font-weight:700;font-size:1.15rem;padding:0 10px 22px;letter-spacing:.02em;}
+.sidebar-brand span{color:var(--accent);}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;
+  color:var(--text-dim);cursor:pointer;font-size:.88rem;transition:all .2s ease;
+  border-left:2px solid transparent;
+}
+.nav-item:hover{background:var(--surface-2);color:var(--text);}
+.nav-item.active{background:var(--surface-2);color:var(--text);border-left-color:var(--accent);}
+.nav-icon{width:18px;text-align:center;font-size:.95rem;}
+.sidebar-footer{margin-top:auto;}
+
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 30px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.topbar-title{font-family:var(--font-display);font-weight:600;font-size:1.3rem;}
+.topbar-dataset{font-family:var(--font-mono);font-size:.75rem;color:var(--text-faint);}
+.view-content{flex:1;overflow-y:auto;padding:30px;}
+.view{display:none;animation:fadeIn .4s ease;}
+.view.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ---------- Dashboard View ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:30px;}
+.stat-card{padding:22px;}
+.stat-value{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--text);}
+.stat-label{font-size:.78rem;color:var(--text-dim);margin-top:6px;text-transform:uppercase;letter-spacing:.08em;}
+.profile-card{padding:26px;display:flex;align-items:center;gap:18px;margin-bottom:24px;}
+.profile-avatar{
+  width:60px;height:60px;border-radius:16px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent-dim),var(--accent));
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:1.3rem;
+}
+.profile-name{font-family:var(--font-display);font-weight:600;font-size:1.15rem;}
+.profile-sub{font-size:.82rem;color:var(--text-dim);margin-top:2px;}
+
+/* ---------- Chats View ---------- */
+.chats-layout{display:flex;height:calc(100vh - 140px);gap:0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.chat-list{width:280px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;background:rgba(18,18,24,0.4);}
+.chat-search{padding:14px;border-bottom:1px solid var(--border);}
+.chat-search input{width:100%;}
+.chat-item{padding:14px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .2s;}
+.chat-item:hover,.chat-item.active{background:var(--surface-2);}
+.chat-item-name{font-size:.9rem;font-weight:500;}
+.chat-item-preview{font-size:.78rem;color:var(--text-faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-thread{flex:1;display:flex;flex-direction:column;}
+.thread-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+.date-sep{text-align:center;font-size:.72rem;color:var(--text-faint);font-family:var(--font-mono);margin:12px 0;}
+.bubble{max-width:60%;padding:10px 14px;border-radius:14px;font-size:.88rem;line-height:1.5;position:relative;}
+.bubble.in{align-self:flex-start;background:var(--surface-2);border:1px solid var(--border);}
+.bubble.out{align-self:flex-end;background:var(--accent-dim);border:1px solid var(--accent);}
+.bubble-time{display:block;font-size:.68rem;color:var(--text-faint);margin-top:4px;font-family:var(--font-mono);}
+.bubble img,.bubble video{max-width:220px;border-radius:8px;margin-top:6px;display:block;}
+
+/* ---------- Grids: Photos / Videos / Documents ---------- */
+.photo-grid{columns:4 220px;column-gap:14px;}
+.photo-grid img{width:100%;border-radius:10px;margin-bottom:14px;break-inside:avoid;cursor:pointer;transition:transform .3s ease;}
+.photo-grid img:hover{transform:scale(1.02);}
+.video-grid,.doc-grid,.contact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.video-card{overflow:hidden;cursor:pointer;}
+.video-thumb{position:relative;aspect-ratio:16/9;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:var(--accent);}
+.video-duration{position:absolute;bottom:6px;right:8px;font-family:var(--font-mono);font-size:.68rem;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:5px;}
+.video-name{padding:10px 12px;font-size:.85rem;}
+.doc-card{padding:18px;display:flex;gap:12px;align-items:center;cursor:pointer;}
+.doc-icon{width:38px;height:38px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.doc-info-name{font-size:.87rem;font-weight:500;}
+.doc-info-meta{font-size:.72rem;color:var(--text-faint);font-family:var(--font-mono);margin-top:2px;}
+.contact-card{padding:18px;display:flex;gap:14px;align-items:center;}
+.contact-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent-dim),var(--accent));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;flex-shrink:0;}
+.contact-name{font-size:.9rem;font-weight:500;}
+.contact-detail{font-size:.76rem;color:var(--text-dim);font-family:var(--font-mono);}
+
+/* ---------- Search bar generic ---------- */
+input[type=text],input[type=search]{
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  padding:9px 14px;border-radius:9px;font-family:var(--font-body);font-size:.85rem;
+  transition:border-color .2s;
+}
+input[type=text]:focus,input[type=search]:focus{outline:none;border-color:var(--accent);}
+.view-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;}
+
+/* ---------- Lightbox / Modal ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(6,6,10,0.9);z-index:100;
+  display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;
+  transition:opacity .3s ease;
+}
+.modal-overlay.active{opacity:1;visibility:visible;}
+.modal-overlay img,.modal-overlay video{max-width:88vw;max-height:88vh;border-radius:10px;}
+.modal-close{position:absolute;top:24px;right:32px;font-size:1.6rem;color:var(--text-dim);cursor:pointer;background:none;border:none;}
+.modal-close:hover{color:var(--accent);}
+
+/* ---------- Empty state icon ---------- */
+.icon-lg{font-size:2rem;margin-bottom:14px;opacity:.5;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+
+<div class="app-shell">
+
+  <!-- 1. INTRO -->
+  <section class="screen active" id="screen-intro">
+    <div class="intro-inner">
+      <div class="logo-mark">ARCHIVE</div>
+      <div class="subtitle">Personal Data Workspace</div>
+      <button class="enter-btn" id="btn-enter">Enter</button>
+    </div>
+  </section>
+
+  <!-- 2. LOADING -->
+  <section class="screen" id="screen-loading">
+    <div class="loading-inner">
+      <div class="progress-ring-wrap">
+        <svg width="140" height="140">
+          <circle class="progress-ring-bg" cx="70" cy="70" r="62"></circle>
+          <circle class="progress-ring-fg" id="ring-fg" cx="70" cy="70" r="62"
+            stroke-dasharray="389.6" stroke-dashoffset="389.6"></circle>
+        </svg>
+        <div class="progress-pct" id="progress-pct">0%</div>
+      </div>
+      <div class="status-text" id="status-text">Initializing workspace<span class="cursor"></span></div>
+    </div>
+  </section>
+
+  <!-- 3. DATASET SELECTION -->
+  <section class="screen" id="screen-datasets">
+    <div class="datasets-inner">
+      <div class="section-eyebrow">Select Dataset</div>
+      <div class="section-title">Your local archives</div>
+      <div class="dataset-grid" id="dataset-grid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TERMINAL -->
+  <section class="screen" id="screen-terminal">
+    <div class="terminal-inner">
+      <div class="glass terminal-window">
+        <div class="terminal-titlebar">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="terminal-body" id="terminal-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MAIN APP -->
+  <section class="screen" id="screen-app">
+    <div class="app-layout">
+      <nav class="sidebar">
+        <div class="sidebar-brand">ARCH<span>IVE</span></div>
+        <div class="nav-item active" data-view="dashboard"><span class="nav-icon">▣</span>Dashboard</div>
+        <div class="nav-item" data-view="chats"><span class="nav-icon">◈</span>Chats</div>
+        <div class="nav-item" data-view="photos"><span class="nav-icon">▦</span>Photos</div>
+        <div class="nav-item" data-view="videos"><span class="nav-icon">▶</span>Videos</div>
+        <div class="nav-item" data-view="documents"><span class="nav-icon">▤</span>Documents</div>
+        <div class="nav-item" data-view="contacts"><span class="nav-icon">◐</span>Contacts</div>
+        <div class="nav-item" data-view="search"><span class="nav-icon">⌕</span>Search</div>
+        <div class="sidebar-footer">
+          <div class="nav-item" id="nav-logout"><span class="nav-icon">⏻</span>Logout</div>
+        </div>
+      </nav>
+      <div class="main-area">
+        <div class="topbar">
+          <div class="topbar-title" id="view-title">Dashboard</div>
+          <div class="topbar-dataset" id="topbar-dataset">DATASET: —</div>
+        </div>
+        <div class="view-content">
+
+          <div class="view active" id="view-dashboard">
+            <div class="profile-card glass" id="profile-card"></div>
+            <div class="stat-grid" id="stat-grid"></div>
+          </div>
+
+          <div class="view" id="view-chats">
+            <div class="chats-layout">
+              <div class="chat-list">
+                <div class="chat-search"><input type="search" id="chat-search-input" placeholder="Search chats..."></div>
+                <div id="chat-list-items"></div>
+              </div>
+              <div class="chat-thread">
+                <div class="thread-messages" id="thread-messages"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="view" id="view-photos">
+            <div class="view-toolbar"><h3 class="section-title" style="margin:0;font-size:1.2rem;">Photos</h3></div>
+            <div class="photo-grid" id="photo-grid"></div>
+          </div>
+
+          <div class="view" id="view-videos">
+            <div class="view-toolbar"><h3 class="section-title" style="margin:0;font-size:1.2rem;">Videos</h3></div>
+            <div class="video-grid" id="video-grid"></div>
+          </div>
+
+          <div class="view" id="view-documents">
+            <div class="view-toolbar">
+              <h3 class="section-title" style="margin:0;font-size:1.2rem;">Documents</h3>
+              <input type="text" id="doc-search-input" placeholder="Search documents...">
+            </div>
+            <div class="doc-grid" id="doc-grid"></div>
+          </div>
+
+          <div class="view" id="view-contacts">
+            <div class="view-toolbar">
+              <h3 class="section-title" style="margin:0;font-size:1.2rem;">Contacts</h3>
+              <input type="text" id="contact-search-input" placeholder="Search contacts...">
+            </div>
+            <div class="contact-grid" id="contact-grid"></div>
+          </div>
+
+          <div class="view" id="view-search">
+            <div class="view-toolbar">
+              <h3 class="section-title" style="margin:0;font-size:1.2rem;">Global Search</h3>
+              <input type="text" id="global-search-input" placeholder="Search this dataset...">
+            </div>
+            <div id="global-search-results"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <button class="modal-close" id="modal-close">&times;</button>
+  <div id="modal-content"></div>
+</div>
+
+<script>
+/* ============================================================
+   PARTICLE BACKGROUND — sparse, slow-drifting ambient dots
+   ============================================================ */
+(function particles(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let w,h,points;
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  function init(){
+    resize();
+    const count = Math.min(70, Math.floor((w*h)/22000));
+    points = Array.from({length:count},()=>({
+      x:Math.random()*w, y:Math.random()*h,
+      vx:(Math.random()-0.5)*0.15, vy:(Math.random()-0.5)*0.15,
+      r:Math.random()*1.4+0.4
+    }));
+  }
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(124,111,255,0.35)';
+    points.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=w; if(p.x>w)p.x=0;
+      if(p.y<0)p.y=h; if(p.y>h)p.y=0;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize',resize);
+  init(); tick();
+})();
+
+/* ============================================================
+   SCREEN NAVIGATION
+   ============================================================ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  selectedDataset: null,
+  data: { profile:null, chats:[], contacts:[], photos:[], videos:[], documents:[] },
+  activeChatId: null
+};
+
+/* ============================================================
+   DATA LOADING (static-site friendly: fetch relative JSON files)
+   Expected structure:
+     ./datasets/datasets.json                -> ["name1","name2"]
+     ./datasets/{name}/chats.json
+     ./datasets/{name}/contacts.json
+     ./datasets/{name}/photos/index.json      -> ["a.jpg","b.jpg"]
+     ./datasets/{name}/videos/index.json      -> [{"file":"x.mp4","duration":"1:24"}]
+     ./datasets/{name}/documents/index.json   -> [{"file":"x.pdf","size":"1.2 MB"}]
+   Any missing file safely falls back to an empty list.
+   ============================================================ */
+async function fetchJSON(path, fallback){
+  try{
+    const res = await fetch(path, {cache:'no-store'});
+    if(!res.ok) return fallback;
+    return await res.json();
+  }catch(e){
+    return fallback;
+  }
+}
+
+async function loadDatasetList(){
+  return await fetchJSON('./datasets/datasets.json', []);
+}
+
+async function loadDataset(name){
+  const base = `./datasets/${name}`;
+  const [chats, contacts, photos, videos, documents, profile] = await Promise.all([
+    fetchJSON(`${base}/chats.json`, []),
+    fetchJSON(`${base}/contacts.json`, []),
+    fetchJSON(`${base}/photos/index.json`, []),
+    fetchJSON(`${base}/videos/index.json`, []),
+    fetchJSON(`${base}/documents/index.json`, []),
+    fetchJSON(`${base}/profile.json`, null)
+  ]);
+  return {
+    chats, contacts,
+    photos: photos.map(f => `${base}/photos/${f}`),
+    videos: videos.map(v => ({...v, url:`${base}/videos/${v.file}`})),
+    documents: documents.map(d => ({...d, url:`${base}/documents/${d.file}`})),
+    profile: profile || {name, storage:'—'}
+  };
+}
+
+/* ============================================================
+   INTRO -> LOADING -> DATASET SELECTION
+   ============================================================ */
+document.getElementById('btn-enter').addEventListener('click', async ()=>{
+  showScreen('screen-loading');
+  await runLoadingSequence([
+    'Initializing workspace',
+    'Reading local index',
+    'Preparing selector',
+    'Ready'
+  ], 900);
+  const list = await loadDatasetList();
+  renderDatasetGrid(list);
+  showScreen('screen-datasets');
+});
+
+function runLoadingSequence(messages, totalMs){
+  const ring = document.getElementById('ring-fg');
+  const pct = document.getElementById('progress-pct');
+  const statusEl = document.getElementById('status-text');
+  const circumference = 389.6;
+  const stepTime = totalMs / messages.length;
+  return new Promise(resolve=>{
+    let i = 0;
+    function step(){
+      const progress = (i+1)/messages.length;
+      ring.style.strokeDashoffset = circumference * (1-progress);
+      pct.textContent = Math.round(progress*100)+'%';
+      statusEl.innerHTML = messages[i] + '<span class="cursor"></span>';
+      i++;
+      if(i < messages.length){
+        setTimeout(step, stepTime);
+      }else{
+        setTimeout(resolve, stepTime*0.6);
+      }
+    }
+    step();
+  });
+}
+
+function renderDatasetGrid(list){
+  const grid = document.getElementById('dataset-grid');
+  if(!list || list.length === 0){
+    grid.innerHTML = `
+      <div class="glass empty-state" style="grid-column:1/-1;">
+        <div class="icon-lg">◇</div>
+        No datasets found.<br>
+        Add a folder under <code>/datasets/</code> and list its name in
+        <code>datasets.json</code> to see it here.
+      </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(name => `
+    <div class="glass dataset-card" data-name="${escapeHtml(name)}">
+      <div class="dataset-avatar">${initials(name)}</div>
+      <div class="dataset-name">${escapeHtml(name)}</div>
+      <div class="dataset-meta">local dataset</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.dataset-card').forEach(card=>{
+    card.addEventListener('click', ()=> selectDataset(card.dataset.name));
+  });
+}
+
+function initials(name){
+  return name.split(/[_\s-]/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ============================================================
+   DATASET SELECT -> PROCESSING (progress ring reused) -> TERMINAL
+   ============================================================ */
+async function selectDataset(name){
+  state.selectedDataset = name;
+  showScreen('screen-loading');
+  document.getElementById('ring-fg').style.strokeDashoffset = '389.6';
+
+  const loadPromise = loadDataset(name);
+  await runLoadingSequence([
+    'Reading local dataset',
+    'Loading chats',
+    'Loading contacts',
+    'Loading media index',
+    'Preparing dashboard'
+  ], 1400);
+
+  state.data = await loadPromise;
+
+  await runTerminalSequence();
+  buildAppView();
+  showScreen('screen-app');
+}
+
+function runTerminalSequence(){
+  const body = document.getElementById('terminal-body');
+  body.innerHTML = '';
+  const lines = [
+    '[INFO] Initializing local viewer...',
+    '[OK]   Reading selected dataset...',
+    '[OK]   Chats indexed.',
+    '[OK]   Contacts indexed.',
+    '[OK]   Media catalog ready.',
+    '[OK]   Dashboard prepared.'
+  ];
+  showScreen('screen-terminal');
+  return new Promise(resolve=>{
+    let i = 0;
+    function addLine(){
+      const div = document.createElement('div');
+      div.className = 'line' + (lines[i].startsWith('[OK]') ? ' line-ok':'');
+      div.textContent = lines[i];
+      div.style.animationDelay = '0s';
+      body.appendChild(div);
+      i++;
+      if(i < lines.length){
+        setTimeout(addLine, 320);
+      }else{
+        setTimeout(resolve, 500);
+      }
+    }
+    addLine();
+  });
+}
+
+/* ============================================================
+   MAIN APP — NAV
+   ============================================================ */
+document.querySelectorAll('.nav-item[data-view]').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item[data-view]').forEach(n=>n.classList.remove('active'));
+    item.classList.add('active');
+    const view = item.dataset.view;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+view).classList.add('active');
+    document.getElementById('view-title').textContent = item.textContent.trim();
+  });
+});
+
+document.getElementById('nav-logout').addEventListener('click', ()=>{
+  state.selectedDataset = null;
+  state.data = { profile:null, chats:[], contacts:[], photos:[], videos:[], documents:[] };
+  showScreen('screen-intro');
+});
+
+/* ============================================================
+   BUILD APP VIEW (dashboard, chats, photos, videos, docs, contacts)
+   ============================================================ */
+function buildAppView(){
+  document.getElementById('topbar-dataset').textContent = `DATASET: ${state.selectedDataset}`;
+  buildDashboard();
+  buildChats();
+  buildPhotos();
+  buildVideos();
+  buildDocuments();
+  buildContacts();
+  buildGlobalSearch();
+}
+
+function buildDashboard(){
+  const d = state.data;
+  const profile = d.profile || {name: state.selectedDataset};
+  document.getElementById('profile-card').innerHTML = `
+    <div class="profile-avatar">${initials(profile.name || state.selectedDataset)}</div>
+    <div>
+      <div class="profile-name">${escapeHtml(profile.name || state.selectedDataset)}</div>
+      <div class="profile-sub">Local dataset overview</div>
+    </div>
+  `;
+  const stats = [
+    {label:'Chats', value: d.chats.length},
+    {label:'Contacts', value: d.contacts.length},
+    {label:'Photos', value: d.photos.length},
+    {label:'Videos', value: d.videos.length},
+    {label:'Documents', value: d.documents.length},
+  ];
+  const grid = document.getElementById('stat-grid');
+  grid.innerHTML = stats.map(s=>`
+    <div class="glass stat-card">
+      <div class="stat-value" data-count="${s.value}">0</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.stat-value').forEach(el=>animateCounter(el));
+}
+
+function animateCounter(el){
+  const target = parseInt(el.dataset.count,10) || 0;
+  if(target === 0){ el.textContent = '0'; return; }
+  let cur = 0;
+  const step = Math.max(1, Math.ceil(target/30));
+  const iv = setInterval(()=>{
+    cur += step;
+    if(cur >= target){ cur = target; clearInterval(iv); }
+    el.textContent = cur;
+  }, 20);
+}
+
+/* ---- Chats ---- */
+function buildChats(){
+  const listEl = document.getElementById('chat-list-items');
+  const chats = state.data.chats;
+  if(!chats.length){
+    listEl.innerHTML = `<div class="empty-state">No chats found in <code>chats.json</code>.</div>`;
+    document.getElementById('thread-messages').innerHTML = '';
+    return;
+  }
+  renderChatList(chats);
+  selectChat(chats[0].id ?? 0);
+
+  document.getElementById('chat-search-input').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    const filtered = chats.filter(c => (c.name||'').toLowerCase().includes(q));
+    renderChatList(filtered);
+  });
+}
+
+function renderChatList(chats){
+  const listEl = document.getElementById('chat-list-items');
+  listEl.innerHTML = chats.map((c,i)=>{
+    const lastMsg = (c.messages && c.messages[c.messages.length-1]) || {};
+    return `
+    <div class="chat-item" data-id="${c.id ?? i}">
+      <div class="chat-item-name">${escapeHtml(c.name || 'Unnamed')}</div>
+      <div class="chat-item-preview">${escapeHtml(lastMsg.text || '')}</div>
+    </div>`;
+  }).join('');
+  listEl.querySelectorAll('.chat-item').forEach(item=>{
+    item.addEventListener('click', ()=> selectChat(item.dataset.id));
+  });
+}
+
+function selectChat(id){
+  state.activeChatId = id;
+  document.querySelectorAll('.chat-item').forEach(i=> i.classList.toggle('active', i.dataset.id === String(id)));
+  const chat = state.data.chats.find((c,i)=> String(c.id ?? i) === String(id));
+  const wrap = document.getElementById('thread-messages');
+  if(!chat || !chat.messages || !chat.messages.length){
+    wrap.innerHTML = `<div class="empty-state">No messages in this conversation.</div>`;
+    return;
+  }
+  let lastDate = null;
+  wrap.innerHTML = chat.messages.map(m=>{
+    let dateBlock = '';
+    if(m.date && m.date !== lastDate){
+      dateBlock = `<div class="date-sep">${escapeHtml(m.date)}</div>`;
+      lastDate = m.date;
+    }
+    const media = m.image ? `<img src="${m.image}" alt="">`
+      : m.video ? `<video src="${m.video}" controls></video>` : '';
+    return `${dateBlock}
+      <div class="bubble ${m.out ? 'out':'in'}">
+        ${escapeHtml(m.text||'')}
+        ${media}
+        <span class="bubble-time">${escapeHtml(m.time||'')}</span>
+      </div>`;
+  }).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+/* ---- Photos ---- */
+function buildPhotos(){
+  const grid = document.getElementById('photo-grid');
+  const photos = state.data.photos;
+  if(!photos.length){
+    grid.innerHTML = `<div class="empty-state"><div class="icon-lg">▦</div>No photos found in <code>photos/</code>.</div>`;
+    return;
+  }
+  grid.innerHTML = photos.map(src => `<img src="${src}" loading="lazy" alt="">`).join('');
+  grid.querySelectorAll('img').forEach(img=>{
+    img.addEventListener('click', ()=> openModal(`<img src="${img.src}" alt="">`));
+  });
+}
+
+/* ---- Videos ---- */
+function buildVideos(){
+  const grid = document.getElementById('video-grid');
+  const videos = state.data.videos;
+  if(!videos.length){
+    grid.innerHTML = `<div class="empty-state"><div class="icon-lg">▶</div>No videos found in <code>videos/</code>.</div>`;
+    return;
+  }
+  grid.innerHTML = videos.map(v => `
+    <div class="glass video-card" data-url="${v.url}">
+      <div class="video-thumb">▶
+        ${v.duration ? `<span class="video-duration">${escapeHtml(v.duration)}</span>`:''}
+      </div>
+      <div class="video-name">${escapeHtml(v.file)}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.video-card').forEach(card=>{
+    card.addEventListener('click', ()=> openModal(`<video src="${card.dataset.url}" controls autoplay></video>`));
+  });
+}
+
+/* ---- Documents ---- */
+const docIcons = {pdf:'▤', docx:'▥', txt:'▦', zip:'▧', default:'▢'};
+function buildDocuments(){
+  renderDocs(state.data.documents);
+  document.getElementById('doc-search-input').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    renderDocs(state.data.documents.filter(d => d.file.toLowerCase().includes(q)));
+  });
+}
+function renderDocs(docs){
+  const grid = document.getElementById('doc-grid');
+  if(!docs.length){
+    grid.innerHTML = `<div class="empty-state"><div class="icon-lg">▤</div>No documents found in <code>documents/</code>.</div>`;
+    return;
+  }
+  grid.innerHTML = docs.map(d=>{
+    const ext = (d.file.split('.').pop()||'').toLowerCase();
+    return `
+    <div class="glass doc-card" onclick="window.open('${d.url}','_blank')">
+      <div class="doc-icon">${docIcons[ext] || docIcons.default}</div>
+      <div>
+        <div class="doc-info-name">${escapeHtml(d.file)}</div>
+        <div class="doc-info-meta">${escapeHtml(d.size || ext.toUpperCase())}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---- Contacts ---- */
+function buildContacts(){
+  renderContacts(state.data.contacts);
+  document.getElementById('contact-search-input').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    renderContacts(state.data.contacts.filter(c => (c.name||'').toLowerCase().includes(q)));
+  });
+}
+function renderContacts(contacts){
+  const grid = document.getElementById('contact-grid');
+  if(!contacts.length){
+    grid.innerHTML = `<div class="empty-state"><div class="icon-lg">◐</div>No contacts found in <code>contacts.json</code>.</div>`;
+    return;
+  }
+  grid.innerHTML = contacts.map(c=>`
+    <div class="glass contact-card">
+      <div class="contact-avatar">${initials(c.name||'?')}</div>
+      <div>
+        <div class="contact-name">${escapeHtml(c.name||'Unnamed')}</div>
+        <div class="contact-detail">${escapeHtml(c.phone||'')}</div>
+        <div class="contact-detail">${escapeHtml(c.email||'')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ---- Global Search ---- */
+function buildGlobalSearch(){
+  document.getElementById('global-search-input').addEventListener('input', e=>{
+    const q = e.target.value.trim().toLowerCase();
+    const resultsEl = document.getElementById('global-search-results');
+    if(!q){ resultsEl.innerHTML=''; return; }
+    const d = state.data;
+    const results = [];
+    d.chats.forEach(c=>{
+      (c.messages||[]).forEach(m=>{
+        if((m.text||'').toLowerCase().includes(q)){
+          results.push({type:'Chat', label:c.name, detail:m.text});
+        }
+      });
+    });
+    d.contacts.forEach(c=>{
+      if((c.name||'').toLowerCase().includes(q)){
+        results.push({type:'Contact', label:c.name, detail:c.phone||c.email||''});
+      }
+    });
+    d.documents.forEach(doc=>{
+      if(doc.file.toLowerCase().includes(q)){
+        results.push({type:'Document', label:doc.file, detail:doc.size||''});
+      }
+    });
+    d.photos.forEach(p=>{
+      if(p.toLowerCase().includes(q)) results.push({type:'Photo', label:p.split('/').pop(), detail:''});
+    });
+    d.videos.forEach(v=>{
+      if(v.file.toLowerCase().includes(q)) results.push({type:'Video', label:v.file, detail:v.duration||''});
+    });
+    resultsEl.innerHTML = results.length ? results.map(r=>`
+      <div class="glass doc-card" style="margin-bottom:10px;">
+        <div class="doc-icon">${r.type[0]}</div>
+        <div>
+          <div class="doc-info-name">${escapeHtml(r.label)} <span style="color:var(--text-faint);font-size:.7rem;">— ${r.type}</span></div>
+          <div class="doc-info-meta">${escapeHtml(r.detail)}</div>
+        </div>
+      </div>
+    `).join('') : `<div class="empty-state">No matches in this dataset.</div>`;
+  });
+}
+
+/* ============================================================
+   MODAL / LIGHTBOX
+   ============================================================ */
+const overlay = document.getElementById('modal-overlay');
+function openModal(html){
+  document.getElementById('modal-content').innerHTML = html;
+  overlay.classList.add('active');
+}
+document.getElementById('modal-close').addEventListener('click', ()=>{
+  overlay.classList.remove('active');
+  document.getElementById('modal-content').innerHTML = '';
+});
+overlay.addEventListener('click', e=>{
+  if(e.target === overlay){
+    overlay.classList.remove('active');
+    document.getElementById('modal-content').innerHTML = '';
+  }
+});
+</script>
+</body>
+</html>
